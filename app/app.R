@@ -4,7 +4,7 @@ library(ggplot2)
 library(dplyr)
 library(scales)
 library(DT)
-library(munsell) # 確保 WebR 順利編譯底層色彩運算邏輯
+library(munsell)
 
 # 1. 載入新模型與數據
 model <- readRDS("new_win_model.rds")
@@ -45,9 +45,6 @@ ui <- page_navbar(
     numericInput("wins", "Historical Wins:", value = 1, min = 0)
   ),
   
-  # ==========================================
-  # 頁籤 1：Strategy
-  # ==========================================
   nav_panel(
     title = textOutput("tab_title_1", inline = TRUE),
     
@@ -109,9 +106,6 @@ ui <- page_navbar(
     )
   ),
   
-  # ==========================================
-  # 頁籤 2：History
-  # ==========================================
   nav_panel(
     title = textOutput("tab_title_2", inline = TRUE),
     card(
@@ -220,10 +214,7 @@ server <- function(input, output, session) {
     p_val <- prob_calc()
     
     if (input$lang == "zh") {
-      msg <- paste0(
-        "**[ 戰略判定 ]**<br/>"
-      )
-      
+      msg <- paste0("**[ 戰略判定 ]**<br/>")
       if (input$noms == 0) {
         msg <- paste0(msg, "🟢 **新秀紅利**<br/>無提名包袱。全新面孔有時能帶來評委新鮮感。<br/><br/>")
       } else if (input$noms > 0 && input$noms <= 5) {
@@ -231,19 +222,14 @@ server <- function(input, output, session) {
       } else {
         msg <- paste0(msg, "🔴 **資歷反噬**<br/>高達 ", input$noms, " 次提名。可能觸發『陪榜效應』。<br/><br/>")
       }
-      
       msg <- paste0(msg,
                     "**[ 指標結構 ]**<br/>",
                     "- **機率**: 依賽制與戰績推算。<br/>",
                     "- **獲利**: 勝率連動票房預測。<br/>",
                     "- **串流**: IMDb與大師光環驅動。"
       )
-      
     } else {
-      msg <- paste0(
-        "**[ Diagnosis ]**<br/>"
-      )
-      
+      msg <- paste0("**[ Diagnosis ]**<br/>")
       if (input$noms == 0) {
         msg <- paste0(msg, "🟢 **Rookie Advantage**<br/>No baggage. Fresh faces maintain a baseline prob.<br/><br/>")
       } else if (input$noms > 0 && input$noms <= 5) {
@@ -251,7 +237,6 @@ server <- function(input, output, session) {
       } else {
         msg <- paste0(msg, "🔴 **Veteran's Curse**<br/>With ", input$noms, " noms, fatigue sets in. Prob reduced.<br/><br/>")
       }
-      
       msg <- paste0(msg,
                     "**[ Metrics ]**<br/>",
                     "- **Prob**: Era & record driven.<br/>",
@@ -325,6 +310,7 @@ server <- function(input, output, session) {
       scale_fill_manual(values = c("Base" = "#888888", "Positive" = "#2ecc71", "Negative" = "#e74c3c", "Final" = "#D4AF37")) +
       scale_x_continuous(breaks = 1:4, labels = wf$step) +
       scale_y_continuous(labels = percent_format()) +
+      # geom_text 使用 fontface (這是合法的)
       geom_text(aes(x = id, y = pmax(start, end) + 0.02, label = percent(val, 0.1)), color = "white", size = 4, fontface = "bold") +
       labs(x = "", y = "") +
       theme_minimal() +
@@ -332,13 +318,23 @@ server <- function(input, output, session) {
         panel.grid.major.y = element_line(color = "#333"),
         panel.grid.minor = element_blank(),
         panel.grid.major.x = element_blank(),
-        # 💡 修正這裡：將 fontface 改為 face
+        # 🚨 最關鍵的修正在這兩行：element_text 必須使用 face = "bold"
         axis.text.x = element_text(color = "#E0E0E0", size = 11, face = "bold"),
         axis.text.y = element_text(color = "#E0E0E0", size = 10),
         plot.background = element_rect(fill = "#121212", color = NA),
         panel.background = element_rect(fill = "#121212", color = NA),
         legend.position = "none"
       )
+  })
+  
+  output$history_table <- renderDT({
+    dict <- i18n()
+    datatable(historical_data %>% select(Year, Film, Composer, Is_Winner, Historical_Noms, Historical_Wins, Era), 
+              options = list(pageLength = 15, scrollX = TRUE, dom = 'Bfrtip'),
+              rownames = FALSE,
+              colnames = dict$cols
+    ) %>%
+      formatStyle('Is_Winner', target = 'row', backgroundColor = styleEqual(c(0, 1), c('#1E1E1E', '#3A3219')))
   })
 }
 
