@@ -332,22 +332,13 @@ server <- function(input, output, session) {
         panel.grid.major.y = element_line(color = "#333"),
         panel.grid.minor = element_blank(),
         panel.grid.major.x = element_blank(),
-        axis.text.x = element_text(color = "#E0E0E0", size = 11, fontface = "bold"),
+        # 💡 修正這裡：將 fontface 改為 face
+        axis.text.x = element_text(color = "#E0E0E0", size = 11, face = "bold"),
         axis.text.y = element_text(color = "#E0E0E0", size = 10),
         plot.background = element_rect(fill = "#121212", color = NA),
         panel.background = element_rect(fill = "#121212", color = NA),
         legend.position = "none"
       )
-  })
-  
-  output$history_table <- renderDT({
-    dict <- i18n()
-    datatable(historical_data %>% select(Year, Film, Composer, Is_Winner, Historical_Noms, Historical_Wins, Era), 
-              options = list(pageLength = 15, scrollX = TRUE, dom = 'Bfrtip'),
-              rownames = FALSE,
-              colnames = dict$cols
-    ) %>%
-      formatStyle('Is_Winner', target = 'row', backgroundColor = styleEqual(c(0, 1), c('#1E1E1E', '#3A3219')))
   })
 }
 
